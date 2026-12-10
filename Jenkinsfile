@@ -54,7 +54,7 @@ pipeline {
         }
         success {
             archiveArtifacts(
-                artifacts: 'target/task-manager-cicd-1.0.0.jar',
+                artifacts: 'target/incorrect-name.jar',
                 fingerprint: true
             )
         }
