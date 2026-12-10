@@ -2,6 +2,18 @@ pipeline {
     agent {
         label 'windows-java21-agent'
     }
+    parameters {
+        booleanParam(
+            name: 'RUN_VERIFY',
+            defaultValue: true,
+            description: 'Включить этап сборки и запуска тестов (Build and Verify)'
+        )
+        booleanParam(
+            name: 'RUN_REPORTS',
+            defaultValue: true,
+            description: 'Включить этап генерации HTML-отчётов Surefire и JaCoCo'
+        )
+    }
     options {
         timestamps()
         disableConcurrentBuilds()
@@ -18,21 +30,25 @@ pipeline {
         }
         stage('Toolchain') {
             steps {
-                echo 'Проверка Java'
+                echo 'Проверка окружения: Java, Maven, Git'
                 bat 'java -version'
-                echo 'Проверка Maven'
                 bat 'mvn -version'
-                echo 'Проверка Git'
                 bat 'git --version'
             }
         }
         stage('Build and Verify') {
+            when {
+                expression { return params.RUN_VERIFY }
+            }
             steps {
-                echo 'Запуск полной проверки проекта'
+                echo 'Запуск полной проверки проекта (модульные и интеграционные тесты)'
                 bat 'mvn -B -ntp clean verify'
             }
         }
         stage('Generate Reports') {
+            when {
+                expression { return params.RUN_REPORTS }
+            }
             steps {
                 echo 'Формирование HTML-отчёта Surefire'
                 bat 'mvn -B -ntp surefire-report:report-only'
@@ -55,16 +71,12 @@ pipeline {
         success {
             archiveArtifacts(
                 artifacts: 'target/task-manager-cicd-1.0.0.jar',
+                allowEmptyArchive: true,
                 fingerprint: true
             )
         }
         failure {
-            echo 'Pipeline завершился с ошибкой.'
-            echo 'Необходимо изучить Console Output и отчёты.'
-        }
-        unstable {
-            echo 'Pipeline имеет статус UNSTABLE.'
-            echo 'Необходимо проверить результаты тестирования.'
+            echo 'Pipeline завершился с ошибкой. Изучите Console Output.'
         }
     }
 }
